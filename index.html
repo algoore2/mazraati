@@ -133,8 +133,13 @@ add(){const feed=cat=='أعلاف';
 list(){V.show('')},feed(){V.show('أعلاف')},med(){V.show('أدوية')},
 show(f){const l=listOf(f);$('m').innerHTML=`<div class="card"><b style="font-size:24px">${money(sum(l))}</b><br>${f?'مجموع '+f:'إجمالي كل المصاريف'}</div><div class="box" style="padding-top:6px;margin-top:0">${l.map(rowDel).join('')||'<p style="padding:12px">لا توجد مصاريف.</p>'}</div><button class="p" onclick="cat='${f||'أعلاف'}';go('add')">＋ إضافة مصروف</button>`},
 an(){
- $('m').innerHTML=`<div class="card"><b style="font-size:22px">إجمالي القطيع: ${D.an.length} رأس</b></div><div class="m3">${KIND.map(k=>`<div class="card"><img src="${IMG[k[2]]}" alt=""><b style="display:block;font-size:22px;color:var(--g)">${cntK(k[0])}</b>${k[1]}</div>`).join('')}</div>`+D.an.map(a=>`<div class="row" style="background:#fff;border:1px solid #e4d7b0;border-radius:16px;margin-bottom:8px;padding:10px">${a.img?`<img class="ic" style="width:56px;height:56px;border-radius:12px" src="${a.img}" alt="">`:`<img class="ic" src="${IMG[KIND.find(k=>k[0]==kindOf(a))[2]]}" style="object-fit:contain" alt="">`}<div class="info"><b>${esc(a.name)}</b><br>${kindOf(a)} · ${a.sex=='ذكر'?'♂ ذكر':'♀ أنثى'}</div><button class="del" style="width:auto" onclick="del('an',${a.id})">حذف</button></div>`).join('')+
- `<label>رقم أو اسم الحيوان</label><input id="an" value="خروف رقم ${D.an.length+1}"><label>النوع</label><select id="ty"><option value="خروف">خروف</option><option value="نعجة">نعجة</option><option value="حمل">حمل</option></select><label>الجنس</label><select id="sx"><option>ذكر</option><option>أنثى</option></select><label>صورة (اختياري)</label><input id="ph" type="file" accept="image/*"><button class="p" onclick="addAn()">＋ إضافة حيوان</button>`},
+ $('m').innerHTML=`<div class="card"><b style="font-size:22px">إجمالي القطيع: ${D.an.length} رأس</b></div>
+ <div class="box" style="margin-top:20px"><span class="pill">إضافة دفعة سريعة</span>
+ <p style="text-align:center;font-size:13px;color:#667;margin:4px 0 8px">اكتب العدد ثم اضغط إضافة، وتُرقَّم تلقائياً</p>
+ ${KIND.map(k=>`<div class="row" style="border-top:0;padding:6px 2px"><img class="ic" src="${IMG[k[2]]}" style="object-fit:contain" alt=""><div style="width:74px"><b>${k[1]}</b><br><small>الآن: ${cntK(k[0])}</small></div><input id="c_${k[2]}" type="number" inputmode="numeric" min="1" max="500" placeholder="العدد" style="flex:1;padding:10px;min-width:0"><button class="del" style="width:auto;color:#fff;background:var(--g2);border:0" onclick="bulkAdd('${k[0]}','${k[2]}')">＋</button><button class="del" style="width:auto" onclick="bulkDel('${k[0]}','${k[2]}')">−</button></div>`).join('')}</div>
+ <details class="box" style="margin-top:16px;padding-top:12px"><summary style="font-weight:800;cursor:pointer">📋 سجل الحيوانات (${D.an.length})</summary><div style="margin-top:10px">${D.an.slice().reverse().map(a=>`<div class="row" style="padding:8px 2px">${a.img?`<img class="ic" style="width:50px;height:50px;border-radius:12px" src="${a.img}" alt="">`:`<img class="ic" src="${IMG[KIND.find(k=>k[0]==kindOf(a))[2]]}" style="object-fit:contain" alt="">`}<div class="info"><b>${esc(a.name)}</b><br>${kindOf(a)}${a.sex?' · '+(a.sex=='ذكر'?'♂ ذكر':'♀ أنثى'):''}</div><button class="del" style="width:auto" onclick="del('an',${a.id})">حذف</button></div>`).join('')||'<p>لا توجد حيوانات بعد.</p>'}</div></details>
+ <div class="box" style="margin-top:20px"><span class="pill">إضافة حيوان بصورة</span>
+ <label>رقم أو اسم الحيوان</label><input id="an" value="خروف رقم ${D.an.length+1}"><label>النوع</label><select id="ty"><option value="خروف">خروف</option><option value="نعجة">نعجة</option><option value="حمل">حمل</option></select><label>الجنس</label><select id="sx"><option>ذكر</option><option>أنثى</option></select><label>صورة (اختياري)</label><input id="ph" type="file" accept="image/*"><button class="p" onclick="addAn()">＋ إضافة حيوان</button></div>`},
 rep(){const ms=[...Array(range||1)].map((_,i)=>month(i)),e=range?D.exp.filter(x=>ms.includes(x.date.slice(0,7))):D.exp,t=sum(e);
  const pc=CATS.map(c=>t?sum(e.filter(x=>x.cat==c))/t*100:0),col=['#1d7cf2','#ff9a1f','#9aa3ad'];
  const last=[2,1,0].map(i=>[month(i),sum(ofMonth(month(i)))]),mx=Math.max(1,...last.map(x=>x[1]));
@@ -150,6 +155,17 @@ function addExp(){const name=$('nm').value.trim(),qty=+$('q').value,price=+$('pr
 async function addAn(){const name=$('an').value.trim(),sex=$('sx').value,type=$('ty').value,f=$('ph').files[0];if(!name)return;
  let img='';if(f){try{const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(b.width,b.height);c.width=c.height=160;c.getContext('2d').drawImage(b,(b.width-s)/2,(b.height-s)/2,s,s,0,0,160,160);img=c.toDataURL('image/jpeg',.7)}catch(e){alert('تعذر قراءة الصورة')}}
  D.an.push({id:Date.now(),name,sex,type,img});save();go('an')}
+function bulkAdd(k,key){const n=Math.floor(+$('c_'+key).value);
+ if(!(n>0)||n>500)return alert('اكتب عدداً من 1 إلى 500');
+ const start=cntK(k),sex=k=='نعجة'?'أنثى':k=='خروف'?'ذكر':'';
+ for(let i=1;i<=n;i++)D.an.push({id:Date.now()+i,name:k+' رقم '+(start+i),sex,type:k,img:''});
+ save();go('an')}
+function bulkDel(k,key){const n=Math.floor(+$('c_'+key).value),have=cntK(k);
+ if(!(n>0))return alert('اكتب عدد الحيوانات التي تريد حذفها');
+ if(n>have)return alert('عندك '+have+' فقط من هذا النوع');
+ if(!confirm('سيُحذف آخر '+n+' من '+k+'. متابعة؟'))return;
+ const ids=D.an.filter(a=>kindOf(a)==k).slice(-n).map(a=>a.id);
+ D.an=D.an.filter(a=>!ids.includes(a.id));save();go('an')}
 function del(k,id){if(confirm('هل تريد الحذف؟')){D[k]=D[k].filter(x=>x.id!=id);save();go(page)}}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='mazraati.json';a.click()}
 async function restore(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.exp)||!Array.isArray(d.an))throw 0;if(confirm('سيتم استبدال البيانات الحالية. متابعة؟')){D=d;save();go('home')}}catch(e){alert('ملف غير صالح')}}
